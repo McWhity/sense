@@ -3,7 +3,7 @@ from typing import Optional
 
 import numpy as np
 
-from .dielectric import Dobson85
+from .dielectric import Dobson85, Hallikainen85, Mironov2013, Topp80
 from .util import f2lam
 
 
@@ -35,6 +35,12 @@ class Soil:
         optional fraction sand content
     bulk : float
         bulk density [g/cm**3]
+    debye : str
+        optional: specify Debye model for water permittivity, options:
+        single_debye, single_debye_conductivity, double_debye
+    dc_model : str
+        dielectric mixing model for soils, one of:
+        Dobson85, Hallikainen85, Mironov2013, Topp1980
     C_hh : float
         empirical parameter (Water Cloud Model)
     D_hh : float
@@ -113,6 +119,25 @@ class Soil:
                 debye=self.debye,
                 bulk=self.bulk
             )
+                    
+        elif self.dc_model == 'Hallikainen85':
+            DC = Hallikainen85(
+                clay=self.clay,
+                sand=self.sand,
+                mv=self.mv,
+                freq=self.f,
+            )
+        elif self.dc_model == 'Mironov2013':
+            DC = Mironov2013(
+                clay=self.clay,
+                sand=self.sand,
+                mv=self.mv,
+                freq=self.f,
+                debye=self.debye,
+                bulk=self.bulk
+            )
+        elif self.dc_model == 'Topp1980':
+            DC = Topp80(mv=self.mv)
         else:
             raise ValueError(f"Invalid DC model! {self.dc_model}")
 

@@ -19,7 +19,7 @@ t = 0.
 fig = plt.figure()
 ax1 = fig.add_subplot(111)
 
-D = Dobson85(sand=0.5, clay=0.33,freq=f,mv=mv, debye=True, single_debye=True, temp=t)
+D = Dobson85(sand=0.5, clay=0.33,freq=f,mv=mv, debye='single_debye', temp=t)
 e = D.ew
 
 ax1.plot(f, np.real(e), color='blue')

@@ -32,14 +32,14 @@ ax1.set_title('Fig 4-31')
 ax1.set_xlim(0.,0.45)
 ax1.set_ylim(0.,27.)
 
-D = Dobson85(sand=0.515, clay=0.135,freq=f,mv=mv, debye=True)
+D = Dobson85(sand=0.515, clay=0.135,freq=f,mv=mv, debye='single_debye_conductivity')
 # Eqs. 4.67 Debye model with conductivity term for e2
 e = D.eps
 
 ax1.plot(mv, np.real(e), color='green')
 ax1.plot(mv, np.imag(e), color='green')
 
-D = Dobson85(sand=0.515, clay=0.135,freq=f,mv=mv, debye=True, single_debye=True)
+D = Dobson85(sand=0.515, clay=0.135,freq=f,mv=mv, debye='single_debye')
 # Eqs. 4.14 single Debye dielectric model for pure water
 e = D.eps
 

@@ -12,11 +12,19 @@ class Dobson85(EpsModel):
 
     Coding after Ulaby (2014), Chapter 4
     """
-    debye: bool = False
-    single_debye: bool = False
 
     def __post_init__(self):
         super().__post_init__()
+
+        # Dobson-specific requirement validations
+        assert self.clay is not None, "Dobson model requires clay content!"
+        assert self.sand is not None, "Dobson model requires sand content!"
+        assert self.freq is not None, "Dobson model is frequency-dependent!"
+        assert self.mv is not None, "Dobson model requires volumetric moisture!"
+        assert 0.0 <= self.clay <= 1.0, "Clay fraction must be between 0 and 1"
+        assert 0.0 <= self.sand <= 1.0, "Sand fraction must be between 0 and 1"
+        assert self.bulk is not None, "Dobson model requires bulk density!"
+
         self._init_model_parameters()
         self.ew = self._calc_ew()
         self.eps = self._calc_eps()
@@ -26,10 +34,10 @@ class Dobson85(EpsModel):
 
         Using either the Debye model or a more simplistic approach.
         """
-        if self.debye:
+        if self.debye == 'single_debye' or self.debye == 'single_debye_conductivity':
             # single Debye dielectric model for pure water. Eqs. 4.14
             # or Debye model with conductivity term for e2. Eqs. 4.67
-            return self._debye()
+            return self._single_debye()
         else:
             # default setting
             # simplistic approach using Eq. 4.69
@@ -46,48 +54,12 @@ class Dobson85(EpsModel):
         e2 =(74.1*hlp)/(1.+hlp**2.) + 6.46 * self.sigma/self.freq
         return e1 + 1.j * e2
 
-    def _debye(self):
-        """Debye model.
-
-        1) single Debye dielectric model for pure water. Eqs. 4.14
-        2) (default) Debye model with conductivity term for e2. Eqs. 4.67.
-        """
-        f = self.freq *10**9
-        ew_inf = 4.9 # determined by Lane and Saxton 1952 (E.4.15)
-        ew_0 = (
-            88.045
-            - 0.4147 * self.temp
-            + 6.295e-4 * self.temp**2
-            + 1.075e-5 * self.temp**3
-        )
-        tau_w = (
-            (1.1109e-10
-            - 3.824e-12 * self.temp
-            + 6.938e-14 * self.temp**2
-            - 5.096e-16 * self.temp**3)
-            / (2. * np.pi)
-        )
-        e1 = ew_inf +(ew_0-ew_inf)/(1 + (2*np.pi*f*tau_w)**2)
-
-        if self.single_debye:
-            # single Debye dielectric model for pure water. Eqs. 4.14
-            e2 = 2*np.pi*f*tau_w * (ew_0-ew_inf) / (1 + (2*np.pi*f*tau_w)**2)
-        else:
-            # Debye model with conductivity term for e2. Eqs. 4.67
-            e2 = (
-                2 * np.pi * f * tau_w * (ew_0 - ew_inf)
-                / (1 + (2 * np.pi * f * tau_w)**2)
-                + (2.65 - self.bulk) / 2.65 / self.mv
-                * self.sigma / (2 * np.pi * 8.854e-12 * f)
-            )
-        return e1 + 1.j *e2
-
     def _init_model_parameters(self):
         """Model parameters, eq. 4.68, Ulaby (2014)."""
         self.alpha = 0.65
         self.beta1 = 1.27-0.519*self.sand - 0.152*self.clay
         self.beta2 = 2.06 - 0.928*self.sand -0.255*self.clay
-        self.sigma = -1.645 + 1.939*self.bulk - 2.256*self.sand + 1.594*self.clay
+        self.sigma = self._calc_sigma()
 
     def _calc_eps(self):
         """Calculate dielectric permittivity. Eq. 4.66 (Ulaby et al., 2014)."""
